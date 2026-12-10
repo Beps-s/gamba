@@ -17,9 +17,10 @@ header{background:#05070dcc;backdrop-filter:blur(14px);-webkit-backdrop-filter:b
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .who{display:flex;align-items:center;gap:8px;font-size:14px;color:#9fb0cc}
 .who button{background:#ffffff08;color:var(--ink);min-height:36px;padding:4px 12px;font-weight:600}
-.find{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:8px}
-@media(max-width:520px){.find{grid-template-columns:1fr}}
-select{font:inherit;font-size:16px;min-height:48px;padding:10px 38px 10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238b98b0' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);appearance:none;-webkit-appearance:none;width:100%;cursor:pointer}
+.find{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media(max-width:760px){.find{grid-template-columns:1fr 1fr}.find>input{grid-column:1/-1}}
+select.on{border-color:var(--gold);color:var(--gold)}
+select{font:inherit;font-size:16px;min-height:48px;padding:10px 34px 10px 12px;text-overflow:ellipsis;border:1px solid var(--line);border-radius:12px;background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238b98b0' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--ink);appearance:none;-webkit-appearance:none;width:100%;cursor:pointer}
 .count{color:var(--mute);font-size:14px;margin:18px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .more{display:flex;justify-content:center;padding:18px 0 120px}
@@ -44,7 +45,8 @@ select{font:inherit;font-size:16px;min-height:48px;padding:10px 38px 10px 14px;b
   <div class="top"><h1 id="title">Suggest a slot</h1><div class="who" id="who"></div></div>
   <div class="find">
     <input id="q" type="search" placeholder="Search slots or providers…" autocomplete="off" aria-label="Search slots">
-    <select id="prov" aria-label="Filter by provider"><option value="All">All providers</option></select>
+    <select id="provTop" aria-label="Top 50 providers"><option value="All">Top 50</option></select>
+    <select id="provAll" aria-label="All providers A to Z"><option value="All">All A–Z</option></select>
   </div>
 </div></header>
 <main class="wrap">
@@ -84,13 +86,13 @@ function initials(n){return n.replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boo
 function renderWho(){const n=store.get('nick');$('who').innerHTML=n?`Suggesting as <strong>${esc(n)}</strong> <button id="chg">Change</button>`:'';const b=$('chg');if(b)b.onclick=()=>{store.set('nick','');renderWho()}}
 function renderChips(){const cnt=new Map();for(const s of slots)cnt.set(s.provider,(cnt.get(s.provider)||0)+1);
   const ps=[...cnt.keys()].filter(p=>p!=='Other');
-  $('prov').hidden=ps.length<2;
-  const opt=p=>`<option value="${esc(p)}"${p===prov?' selected':''}>${esc(p)} (${cnt.get(p)})</option>`;
-  const top=[...ps].sort((a,b)=>cnt.get(b)-cnt.get(a)).slice(0,20);
-  $('prov').innerHTML=`<option value="All">All providers (${slots.length})</option>`
-    +(ps.length>30?`<optgroup label="Biggest providers">${top.map(opt).join('')}</optgroup><optgroup label="All providers A–Z">`:'')
-    +ps.sort((a,b)=>a.localeCompare(b)).map(opt).join('')+(ps.length>30?'</optgroup>':'')
-    +(cnt.get('Other')?opt('Other'):'')}
+  const opt=(p,sel)=>`<option value="${esc(p)}"${sel?' selected':''}>${esc(p)} (${cnt.get(p)})</option>`;
+  const top=[...ps].sort((a,b)=>cnt.get(b)-cnt.get(a)||a.localeCompare(b)).slice(0,50);
+  const inTop=provSrc==='top'&&top.includes(prov);
+  $('provTop').innerHTML=`<option value="All">Top 50</option>`+top.map(p=>opt(p,inTop&&p===prov)).join('');
+  $('provAll').innerHTML=`<option value="All">All A–Z</option>`+ps.sort((a,b)=>a.localeCompare(b)).map(p=>opt(p,!inTop&&p===prov)).join('')+(cnt.get('Other')?opt('Other',prov==='Other'):'');
+  $('provTop').classList.toggle('on',inTop&&prov!=='All');$('provAll').classList.toggle('on',prov!=='All'&&!inTop);
+  $('provTop').hidden=$('provAll').hidden=ps.length<2}
 function render(){
   const q=norm($('q').value);
   const list=slots.filter(s=>(prov==='All'||s.provider===prov)&&(!q||s.key.includes(q)));
@@ -106,7 +108,8 @@ function open(s){pick=s;$('shTitle').textContent='Suggest '+s.name+'?';$('nameRo
 function close(){$('sheet').classList.remove('on');pick=null}
 
 $('grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)open(slots[+t.dataset.i])});
-$('prov').addEventListener('change',()=>{prov=$('prov').value;limit=120;render()});
+let provSrc='top';
+for(const id of ['provTop','provAll'])$(id).addEventListener('change',()=>{prov=$(id).value;provSrc=id==='provTop'?'top':'all';limit=120;renderChips();render()});
 $('q').addEventListener('input',()=>{limit=120;render()});
 $('more').onclick=()=>{limit+=120;render()};
 $('cancel').onclick=close;

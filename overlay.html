@@ -28,6 +28,7 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line
 .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .bhead h1{font-size:clamp(28px,4vw,44px);color:#fff}
 .be{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:end}
+@media(max-width:480px){.be{grid-template-columns:1fr;gap:2px}}
 .be .big{font-size:clamp(48px,9vw,96px);white-space:nowrap;background:linear-gradient(90deg,#2ee6ff,#8b7bff);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
 .be small{display:block;font-size:14px;color:#9fb0cc}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
@@ -40,6 +41,7 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line
 .slip li.next{box-shadow:inset 3px 0 0 var(--gold);background:#ffffff0d}
 .slip .n{color:var(--gold);font-weight:700}.slip .s{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slip a.s,.picks a.chip{color:inherit;text-decoration:none}.slip a.s{border-bottom:1px dashed #ffffff40}.slip a.s:hover{color:var(--gold);border-bottom-color:var(--gold)}a.chip:hover{border-color:var(--gold)}
+.slip li.next .x{color:var(--gold);font-size:13px}
 .slip .x{font-weight:700;white-space:nowrap}.slip .x.hit{color:#c6ff4a}
 .picks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
 .chip{background:#ffffff0a;border:1px solid #ffffff1f;border-radius:999px;padding:4px 12px}
@@ -74,47 +76,22 @@ label{font-size:14px;font-weight:600;display:grid;gap:4px}
 </style>
 </main>
 <script src="config.js"></script>
+<script src="board.js"></script>
 <script>
 {
 const C=Object.assign({topic:''},window.HUNT_CONFIG||{});
 const $=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const eur=n=>'€'+(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-const isOpen=b=>b.payout!=null;
 const BASE=String(C.stakeUrl||'https://stake.com').replace(/\/+$/,'');
 const okSlug=v=>/^[a-z0-9-]{1,120}$/i.test(v||'');
 let slugBy=new Map();
 const gameUrl=o=>{const g=okSlug(o.slug)?o.slug:(slugBy.get(String(o.slot||'').toLowerCase())||'');return g?BASE+'/casino/games/'+encodeURIComponent(g):''};
-let S={title:'',start:null,stop:null,bonuses:[]},done=new Set(),cleared=0,lastU=0,sugg=[];
-function calc(){
-  const B=S.bonuses,op=B.filter(isOpen);
-  const bets=B.reduce((a,b)=>a+b.bet,0),won=op.reduce((a,b)=>a+b.payout,0);
-  const left=B.filter(b=>!isOpen(b)).reduce((a,b)=>a+b.bet,0),opBets=op.reduce((a,b)=>a+b.bet,0);
-  const spent=S.start!=null&&S.stop!=null?S.start-S.stop:null;
-  return {won,spent,opened:op.length,startBE:spent!=null&&bets>0?spent/bets:null,curBE:spent!=null&&left>0?(spent-won)/left:null,avg:opBets>0?won/opBets:null};
-}
-function render(){
-  const c=calc(),B=S.bonuses;
-  $('bTitle').textContent=S.title||'Bonus hunt';
-  const fin=B.length&&c.opened===B.length;
-  $('beLbl').textContent='Break-even';
-  if(c.spent==null){$('beX').textContent='–';$('beSub').textContent=B.length?'Waiting for balances':'Waiting for bonuses'}
-  else if(fin){const p=c.won-c.spent;$('beLbl').textContent='Result';$('beX').textContent=(p>=0?'+':'−')+eur(Math.abs(p));$('beSub').textContent='All bonuses opened'}
-  else{if(c.opened)$('beLbl').textContent='Needed average now';$('beX').textContent=(c.curBE!=null?c.curBE.toFixed(1):'–')+'x';$('beSub').textContent=c.startBE!=null&&c.opened?'Started at '+c.startBE.toFixed(1)+'x':''}
-  const st=[['Bonuses',B.length],['Opened',c.opened+' / '+B.length],['Cost',c.spent!=null?eur(c.spent):'–'],['Won',eur(c.won)],['Avg x',c.avg!=null?c.avg.toFixed(1)+'x':'–']];
-  $('stats').innerHTML=st.map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
-  const nx=B.findIndex(b=>!isOpen(b));
-  $('slip').innerHTML=B.length?B.map((b,i)=>{const o=isOpen(b),x=o&&b.bet?b.payout/b.bet:null;
-    return `<li class="${o?'open':''} ${i===nx?'next':''}"><span class="n">${i+1}</span>${gameUrl(b)?`<a class="s" href="${esc(gameUrl(b))}" target="_blank" rel="noopener">${esc(b.slot)} ↗</a>`:`<span class="s">${esc(b.slot)}</span>`}<span>${esc(eur(b.bet))}</span><span class="x ${x>=100?'hit':''}">${o?esc(x!=null?x.toFixed(1)+'x':eur(b.payout)):'·'}</span></li>`}).join(''):'<li class="empty" style="display:block">No bonuses yet</li>';
-  const fresh=sugg.filter(s=>s.time>cleared&&!done.has(s.id)).slice(0,4);
-  $('picks').innerHTML=fresh.length?'<strong>Friends suggest:</strong> '+fresh.map(s=>{const u=gameUrl(s);return u?`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${esc(s.slot)} ↗ <em>· ${esc(s.name)}</em></a>`:`<span class="chip">${esc(s.slot)} <em>· ${esc(s.name)}</em></span>`}).join(''):'<span style="color:#9fb0cc">No suggestions waiting</span>';
-}
+let S={title:'',start:null,bonuses:[]},done=new Set(),cleared=0,lastU=0,sugg=[];
+const EL={title:$('bTitle'),status:$('bStatus'),beX:$('beX'),beLbl:$('beLbl'),beSub:$('beSub'),stats:$('stats'),slip:$('slip'),picks:$('picks')};
+function render(){Board.render(EL,S,sugg.filter(s=>s.time>cleared&&!done.has(s.id)).map(s=>({slot:s.slot,name:s.name,url:gameUrl(s)})),gameUrl)}
 function applyHunt(d){
-  if(!d||d.t!=='h'||!Array.isArray(d.b))return;
+  const h=Board.parse(d);if(!h)return;
   const u=+d.u||0;if(u&&u<lastU)return;lastU=u;cleared=+d.c||0;
-  S={title:String(d.title||''),start:typeof d.start==='number'?d.start:null,stop:typeof d.stop==='number'?d.stop:null,
-     bonuses:d.b.slice(0,200).map(a=>({slot:String(a[0]||''),bet:+a[1]||0,payout:typeof a[2]==='number'?a[2]:null,slug:okSlug(a[3])?String(a[3]):''}))};
-  done=new Set((d.x||[]).map(String));render();
+  S=h;done=new Set((d.x||[]).map(String));render();
 }
 function sub(topic,since,onMsg){
   const es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse?since='+since);

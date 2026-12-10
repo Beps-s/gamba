@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bonus hunt – host</title>
+<title>Bonus hunt – controls</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: lively but clear, a scoreboard you read at a glance
    IDEA: a cockpit HUD readout
    PICTURE: the live hunt board itself with one big break-even figure
    COLOUR and TYPE: near-black space, glass panels, electric cyan + violet; Space Grotesk + Inter
-   LAYOUT: board first; host controls and suggestion inbox below; #overlay = board only */
+   LAYOUT: top bar, overlay preview, then hunt / add bonus / suggestions cards */
 :root{color-scheme:dark;--bg:#05070d;--panel:#0d1220;--ruby:#0b1020;--gold:#2ee6ff;--acc2:#8b7bff;--ink:#e6edf7;--mute:#8b98b0;--line:#1c2540;--good:#34f5a4;--bad:#ff6b81}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -28,6 +28,7 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line
 .bhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .bhead h1{font-size:clamp(28px,4vw,44px);color:#fff}
 .be{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:end}
+@media(max-width:480px){.be{grid-template-columns:1fr;gap:2px}}
 .be .big{font-size:clamp(48px,9vw,96px);white-space:nowrap;background:linear-gradient(90deg,#2ee6ff,#8b7bff);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
 .be small{display:block;font-size:14px;color:#9fb0cc}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
@@ -40,13 +41,24 @@ button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line
 .slip li.next{box-shadow:inset 3px 0 0 var(--gold);background:#ffffff0d}
 .slip .n{color:var(--gold);font-weight:700}.slip .s{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slip a.s,.list a.sl{color:inherit;text-decoration:none;border-bottom:1px dashed #ffffff40}.slip a.s:hover,.list a.sl:hover{color:var(--gold);border-bottom-color:var(--gold)}
+.slip li.next .x{color:var(--gold);font-size:13px;text-transform:none}
 .slip .x{font-weight:700;white-space:nowrap}.slip .x.hit{color:#c6ff4a}
 .picks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
 .chip{background:#ffffff0a;border:1px solid #ffffff1f;border-radius:999px;padding:4px 12px}
+.picks a.chip{color:inherit;text-decoration:none}a.chip:hover{border-color:var(--gold)}
 .chip em{font-style:normal;color:var(--acc2)}
 .empty{padding:14px;border:1px dashed #ffffff22;border-radius:10px;color:#9fb0cc;font-size:14px}
 </style>
 <main class="page">
+<div class="band topbar">
+  <div><strong>Controls</strong> <span class="mute" id="pubStat">Changes go to the overlay instantly.</span></div>
+  <div class="row" style="flex:0 1 auto;justify-content:flex-end">
+    <span class="mute hide" id="confirmTxt" style="align-self:center">Clear bonuses, balances, title and all suggestions on every page?</span>
+    <button class="ghost danger" id="clrAll" type="button">Clear everything</button>
+    <button class="hide" id="yes" type="button" style="background:var(--bad);color:#fff">Yes, clear</button>
+    <button class="ghost hide" id="no" type="button">Cancel</button>
+  </div>
+</div>
 <div class="band" id="boardWrap">
   <section class="board" aria-live="polite">
     <div class="bhead"><h1 id="bTitle">Bonus hunt</h1><span class="mute" style="color:#9fb0cc" id="bStatus">Connecting…</span></div>
@@ -71,64 +83,85 @@ label{font-size:14px;font-weight:600;display:grid;gap:4px}
 .btns{display:flex;gap:6px}.btns button{padding:6px 12px;min-width:44px}
 .msg{font-size:14px;color:var(--bad)}
 </style>
-<div class="band" style="padding-top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mute" id="pubStat">Changes go to the overlay instantly.</span></div>
-<div class="band cols" id="ctl" style="padding-top:0">
+<style>
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px}
+.card h2{font-size:22px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}.row>button{flex:0 0 auto}
+label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.list .meta{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ctl li{grid-template-columns:24px minmax(0,1fr) 108px auto}
+.ctl li.open{background:#ffffff05}
+.ctl input{min-height:40px}
+.btns{display:flex;gap:6px}.btns button{padding:6px 12px;min-width:44px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.danger{color:var(--bad)!important;border-color:#ff6b8155!important}
+.addf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.addf label:nth-child(1),.addf label:nth-child(2){grid-column:1/-1}
+.addf button{min-width:140px}
+.hint{font-size:13px;color:var(--mute);margin:-6px 0 0}
+.undo{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:12px;background:#ffffff0a;font-size:14px}
+.undo button{min-height:36px;padding:4px 14px}
+.list a.sl{color:inherit;text-decoration:none;border-bottom:1px dashed #ffffff40}.list a.sl:hover{color:var(--gold);border-bottom-color:var(--gold)}
+.info{font-size:13px;color:var(--mute);display:flex;gap:6px 14px;flex-wrap:wrap}.info b{color:var(--ink);font-weight:600}
+</style>
+<div class="band cols" style="padding-top:0">
   <section class="card">
     <h2>Hunt</h2>
     <div class="row">
       <label>Title<input id="hTitle" maxlength="40" placeholder="Bonus hunt"></label>
-      <label>Start balance €<input id="hStart" type="number" inputmode="decimal" step="0.01" min="0"></label>
-      <label>Balance after buying €<input id="hStop" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Start balance $<input id="hStart" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
     </div>
-    <form id="bForm" class="row">
-      <label style="flex:2 1 160px">Slot<input id="bSlot" maxlength="60" required list="slotNames" autocomplete="off"><datalist id="slotNames"></datalist></label>
-      <label>Bet €<input id="bBet" type="number" inputmode="decimal" step="0.01" min="0" required></label>
-      <button type="submit" style="align-self:end">Add bonus</button>
+    <div class="info" id="info"></div>
+  </section>
+
+  <section class="card">
+    <h2>Add bonus</h2>
+    <form id="bForm" class="addf" novalidate>
+      <label>Balance after buying $<input id="bBal" title="Your balance right after buying this bonus" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+      <label>Slot<input id="bSlot" maxlength="60" list="slotNames" autocomplete="off" placeholder="Start typing…"><datalist id="slotNames"></datalist></label>
+      <label>Bet $<input id="bBet" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></label>
+      <button type="submit" id="bAdd" disabled>Add bonus</button>
     </form>
+    <p class="hint" id="bHint">Fill in balance after buying, slot and bet to add a bonus.</p>
+    <div class="undo hide" id="undo"><span id="undoTxt"></span><button class="ghost" id="undoBtn" type="button">Undo</button></div>
     <ul class="list ctl" id="bList"></ul>
   </section>
+
   <section class="card">
     <h2>Suggestions</h2>
-    <p class="mute" style="margin:0">Picks from your friends’ site arrive here live. Add puts the slot in the form; ✕ removes it everywhere.</p>
+    <p class="mute" style="margin:0">Add puts the slot into the form and removes it from the overlay suggestions. ✕ deletes it from the suggestions.</p>
     <ul class="list" id="sList"></ul>
     <div class="row"><button class="ghost" id="clrSugg" type="button">Clear suggestions</button></div>
-  </section>
-  <section class="card">
-    <h2>Reset</h2>
-    <p class="mute" style="margin:0">Starts over on every page: this one, the overlay, and the suggestion list.</p>
-    <div class="row">
-      <button class="ghost" id="newHunt" type="button">New hunt (keep suggestions)</button>
-      <button class="ghost" id="clrAll" type="button" style="color:var(--bad);border-color:#ff6b8155">Clear everything…</button>
-    </div>
-    <div class="row hide" id="confirm"><span class="mute" id="confirmTxt" style="align-self:center"></span><button id="yes" type="button" style="background:var(--bad);color:#fff">Yes, clear</button><button class="ghost" id="no" type="button">Cancel</button></div>
   </section>
 </div>
 </main>
 <script src="config.js"></script>
+<script src="board.js"></script>
 <script>
 {
 const C=Object.assign({topic:''},window.HUNT_CONFIG||{});
+const {esc,usd,calc,isOpen}=Board;
 const $=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const eur=n=>'€'+(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const isOpen=b=>b.payout!=null;
 const BASE=String(C.stakeUrl||'https://stake.com').replace(/\/+$/,'');
 const okSlug=v=>/^[a-z0-9-]{1,120}$/i.test(v||'');
 const NTFY='https://ntfy.sh/'+encodeURIComponent(C.topic);
 let slugBy=new Map();
 const slugFor=o=>okSlug(o.slug)?o.slug:(slugBy.get(String(o.slot||'').toLowerCase())||'');
 const gameUrl=o=>{const g=slugFor(o);return g?BASE+'/casino/games/'+encodeURIComponent(g):''};
-const nameLink=(o,cls)=>{const u=gameUrl(o);return u?`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener" title="Open on Stake">${esc(o.slot)} ↗</a>`:`<span class="${cls}">${esc(o.slot)}</span>`};
+const nameLink=o=>{const u=gameUrl(o);return u?`<a class="sl" href="${esc(u)}" target="_blank" rel="noopener" title="Open on Stake">${esc(o.slot)} ↗</a>`:esc(o.slot)};
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-/* One record holds everything, and the same record is sent to the overlay:
-   S.handled = suggestion ids that were added ('d') or removed ('h'),
-   S.cleared = time (seconds) of the last clear; older suggestions are ignored. */
-const EMPTY=()=>({title:'',start:null,stop:null,bonuses:[],handled:{},cleared:0,updated:0});
-let S=Object.assign(EMPTY(),ls.get('bh_state',{}));
-let sugg=[];   // live list from ntfy, filtered through S.handled / S.cleared
+/* Everything lives in S, and S is what the overlay receives.
+   handled: suggestion id -> 'd' (added) or 'h' (deleted). cleared: seconds, older suggestions ignored. */
+const EMPTY=()=>({title:'',start:null,bonuses:[],handled:{},cleared:0,updated:0});
+let S=Object.assign(EMPTY(),ls.get('bh_state',{}));delete S.stop;
+let sugg=[];
 
 let busy=false,again=false;
 async function publish(){
@@ -136,75 +169,83 @@ async function publish(){
   if(busy){again=true;return}
   busy=true;again=false;
   const ids=Object.keys(S.handled).slice(-150);
-  const body=JSON.stringify({t:'h',v:2,u:S.updated,c:S.cleared,title:S.title||'',start:S.start,stop:S.stop,
-    b:S.bonuses.map(b=>[b.slot.slice(0,40),b.bet,b.payout,slugFor(b)]),x:ids,a:ids.filter(i=>S.handled[i]==='d')});
+  const body=JSON.stringify({t:'h',v:3,u:S.updated,c:S.cleared,title:S.title||'',start:S.start,
+    b:S.bonuses.map(b=>[b.slot.slice(0,40),b.bet,b.payout,slugFor(b),b.bal]),x:ids,a:ids.filter(i=>S.handled[i]==='d')});
   try{const r=await fetch(NTFY+'-hunt',{method:'POST',body});if(!r.ok)throw r.status;$('pubStat').textContent='Overlay up to date'}
-  catch(e){$('pubStat').textContent=e===429?'Too many updates – retrying in a few seconds…':'Couldn’t reach the overlay – retrying…';setTimeout(publish,5000)}
+  catch(e){$('pubStat').textContent=e===429?'Too many updates, retrying in a few seconds…':'Can’t reach the overlay, retrying…';setTimeout(publish,5000)}
   busy=false;if(again)publish();
 }
-function commit(){S.updated=Date.now();ls.set('bh_state',S);render();publish()}
-let typeT;function commitSoon(){S.updated=Date.now();ls.set('bh_state',S);renderBoard();clearTimeout(typeT);typeT=setTimeout(publish,400)}
+const stamp=()=>{S.updated=Date.now();ls.set('bh_state',S)};
+function commit(){stamp();render();publish()}
+let typeT;function commitSoon(){stamp();renderBoard();renderInfo();clearTimeout(typeT);typeT=setTimeout(publish,400)}
 
 const visible=()=>sugg.filter(s=>s.time>S.cleared&&S.handled[s.id]!=='h');
-function calc(){
-  const B=S.bonuses,op=B.filter(isOpen);
-  const bets=B.reduce((a,b)=>a+b.bet,0),won=op.reduce((a,b)=>a+b.payout,0);
-  const left=B.filter(b=>!isOpen(b)).reduce((a,b)=>a+b.bet,0),opBets=op.reduce((a,b)=>a+b.bet,0);
-  const spent=S.start!=null&&S.stop!=null?S.start-S.stop:null;
-  return {won,spent,opened:op.length,startBE:spent!=null&&bets>0?spent/bets:null,curBE:spent!=null&&left>0?(spent-won)/left:null,avg:opBets>0?won/opBets:null};
+const EL={title:$('bTitle'),status:$('bStatus'),beX:$('beX'),beLbl:$('beLbl'),beSub:$('beSub'),stats:$('stats'),slip:$('slip'),picks:$('picks')};
+function renderBoard(){Board.render(EL,S,visible().filter(s=>!S.handled[s.id]).map(s=>({slot:s.slot,name:s.name,url:gameUrl(s)})),gameUrl)}
+function renderInfo(){
+  const c=calc(S),B=S.bonuses,left=B.filter(b=>!isOpen(b)).length;
+  const items=[['Bonuses',B.length],['Total bets',usd(c.bets)],['Latest balance',c.lastBal!=null?usd(c.lastBal):'–'],['Cost',c.spent!=null?usd(c.spent):'–'],['Left to open',left]];
+  if(c.opened)items.push(['Profit so far',c.profit!=null?(c.profit>=0?'+':'')+usd(c.profit):'–']);
+  $('info').innerHTML=items.map(([k,v])=>`<span>${esc(k)} <b>${esc(v)}</b></span>`).join('');
 }
-function renderBoard(){
-  const c=calc(),B=S.bonuses;
-  $('bTitle').textContent=S.title||'Bonus hunt';
-  const done=B.length&&c.opened===B.length;
-  $('beLbl').textContent='Break-even';
-  if(c.spent==null){$('beX').textContent='–';$('beSub').textContent=B.length?'Enter start and end balance':'Add bonuses to start'}
-  else if(done){const p=c.won-c.spent;$('beLbl').textContent='Result';$('beX').textContent=(p>=0?'+':'−')+eur(Math.abs(p));$('beSub').textContent='All bonuses opened'}
-  else{if(c.opened)$('beLbl').textContent='Needed average now';$('beX').textContent=(c.curBE!=null?c.curBE.toFixed(1):'–')+'x';$('beSub').textContent=c.startBE!=null&&c.opened?'Started at '+c.startBE.toFixed(1)+'x':''}
-  const st=[['Bonuses',B.length],['Opened',c.opened+' / '+B.length],['Cost',c.spent!=null?eur(c.spent):'–'],['Won',eur(c.won)],['Avg x',c.avg!=null?c.avg.toFixed(1)+'x':'–']];
-  $('stats').innerHTML=st.map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
-  const nx=B.findIndex(b=>!isOpen(b));
-  $('slip').innerHTML=B.length?B.map((b,i)=>{const o=isOpen(b),x=o&&b.bet?b.payout/b.bet:null;
-    return `<li class="${o?'open':''} ${i===nx?'next':''}"><span class="n">${i+1}</span>${nameLink(b,'s')}<span>${esc(eur(b.bet))}</span><span class="x ${x>=100?'hit':''}">${o?esc(x!=null?x.toFixed(1)+'x':eur(b.payout)):'·'}</span></li>`}).join(''):'<li class="empty" style="display:block">No bonuses yet</li>';
-  const fresh=visible().filter(s=>!S.handled[s.id]).slice(0,4);
-  $('picks').innerHTML=fresh.length?'<strong>Friends suggest:</strong> '+fresh.map(s=>`<span class="chip">${esc(s.slot)} <em>· ${esc(s.name)}</em></span>`).join(''):'<span style="color:#9fb0cc">No suggestions waiting</span>';
+function renderList(){
+  const ae=document.activeElement;if(ae&&ae.matches&&ae.matches('#bList [data-pay]'))return;
+  const c=calc(S);
+  $('bList').innerHTML=S.bonuses.map((b,i)=>`<li class="${isOpen(b)?'open':''}"><span class="meta">${i+1}</span><div><strong>${nameLink(b)}</strong><div class="meta">${esc(usd(b.bet))} bet${c.costs[i]!=null?' · cost '+esc(usd(c.costs[i])):''}${b.bal!=null?' · bal '+esc(usd(b.bal)):''}${isOpen(b)&&b.bet?' · '+(b.payout/b.bet).toFixed(1)+'x':''}</div></div><input aria-label="Payout for ${esc(b.slot)}" placeholder="Payout $" type="number" inputmode="decimal" step="0.01" min="0" data-pay="${esc(b.id)}" value="${esc(b.payout??'')}"><button class="ghost" data-rm="${esc(b.id)}" aria-label="Delete ${esc(b.slot)}">✕</button></li>`).join('');
 }
-function renderCtl(){
-  for(const [id,k] of [['hTitle','title'],['hStart','start'],['hStop','stop']]){const el=$(id);if(document.activeElement!==el)el.value=S[k]??''}
-  const ae=document.activeElement,typing=ae&&ae.matches&&ae.matches('#bList [data-pay]');
-  if(!typing)
-    $('bList').innerHTML=S.bonuses.map((b,i)=>`<li><span class="meta">${i+1}</span><div><strong>${nameLink(b,'sl')}</strong><div class="meta">${esc(eur(b.bet))} bet</div></div><input aria-label="Payout for ${esc(b.slot)}" placeholder="Payout €" type="number" inputmode="decimal" step="0.01" min="0" data-pay="${esc(b.id)}" value="${esc(b.payout??'')}"><button class="ghost" data-rm="${esc(b.id)}" aria-label="Delete ${esc(b.slot)}">✕</button></li>`).join('');
+function renderSugg(){
   const vis=visible();
-  $('sList').innerHTML=vis.length?vis.map(s=>`<li><div><strong>${nameLink(s,'sl')}</strong><div class="meta">${esc(s.name)}${s.provider?' · '+esc(s.provider):''}${S.handled[s.id]==='d'?' · added':''}</div></div><div class="btns">${S.handled[s.id]==='d'?'':`<button data-add="${esc(s.id)}">Add</button>`}<button class="ghost" data-del="${esc(s.id)}" aria-label="Remove ${esc(s.slot)}">✕</button></div></li>`).join(''):'<li class="meta" style="display:block">No suggestions yet.</li>';
+  $('sList').innerHTML=vis.length?vis.map(s=>`<li><div><strong>${nameLink(s)}</strong><div class="meta">${esc(s.name)}${s.provider?' · '+esc(s.provider):''}${S.handled[s.id]==='d'?' · added':''}</div></div><div class="btns">${S.handled[s.id]==='d'?'':`<button data-add="${esc(s.id)}">Add</button>`}<button class="ghost" data-del="${esc(s.id)}" aria-label="Delete ${esc(s.slot)}">✕</button></div></li>`).join(''):'<li class="meta" style="display:block">No suggestions yet.</li>';
   $('clrSugg').disabled=!vis.length;
 }
-function render(){renderBoard();renderCtl()}
+function render(){
+  for(const [id,k] of [['hTitle','title'],['hStart','start']]){const el=$(id);if(document.activeElement!==el)el.value=S[k]??''}
+  renderBoard();renderInfo();renderList();renderSugg();
+}
 
-// edits
-for(const [id,k] of [['hTitle','title'],['hStart','start'],['hStop','stop']])
-  $(id).addEventListener('input',()=>{S[k]=k==='title'?$(id).value.trim():num($(id).value);commitSoon()});
-let pending=null; // {slot,slug} from a suggestion
-$('bForm').addEventListener('submit',e=>{e.preventDefault();
-  const slot=$('bSlot').value.trim().slice(0,60),bet=num($('bBet').value);if(!slot||bet==null)return;
+// hunt details (not part of the bonus form)
+$('hTitle').addEventListener('input',()=>{S.title=$('hTitle').value.trim();commitSoon()});
+$('hStart').addEventListener('input',()=>{S.start=num($('hStart').value);commitSoon();renderList()});
+
+// add bonus: all three fields are required
+const formOk=()=>num($('bBal').value)!=null&&num($('bBal').value)>=0&&$('bSlot').value.trim()!==''&&num($('bBet').value)>0;
+function checkForm(){const ok=formOk();$('bAdd').disabled=!ok;
+  const miss=[];if(num($('bBal').value)==null)miss.push('balance after buying');if(!$('bSlot').value.trim())miss.push('slot');if(!(num($('bBet').value)>0))miss.push('bet');
+  $('bHint').textContent=ok?'Press Enter or Add bonus.':'Still needed: '+miss.join(', ')+'.'}
+for(const id of ['bBal','bSlot','bBet'])$(id).addEventListener('input',checkForm);
+let pending=null;
+$('bForm').addEventListener('submit',e=>{e.preventDefault();if(!formOk()){checkForm();return}
+  const slot=$('bSlot').value.trim().slice(0,60),bet=num($('bBet').value),bal=num($('bBal').value);
   const slug=pending&&pending.slot===slot?pending.slug:(slugBy.get(slot.toLowerCase())||'');pending=null;
-  S.bonuses.push({id:rid(),slot,bet,payout:null,slug});commit();$('bSlot').value='';$('bSlot').focus()});
-$('bList').addEventListener('change',e=>{const p=e.target.closest('[data-pay]');if(!p)return;const b=S.bonuses.find(x=>x.id===p.dataset.pay);if(b){b.payout=num(p.value);S.updated=Date.now();ls.set('bh_state',S);renderBoard();publish()}});
+  S.bonuses.push({id:rid(),slot,bet,bal,payout:null,slug});commit();
+  $('bSlot').value='';$('bBal').value='';checkForm();$('bBal').focus()});
+checkForm();
+
+// payouts
+$('bList').addEventListener('change',e=>{const p=e.target.closest('[data-pay]');if(!p)return;const b=S.bonuses.find(x=>x.id===p.dataset.pay);if(b){b.payout=num(p.value);stamp();renderBoard();renderInfo();publish()}});
 $('bList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-pay]')){e.preventDefault();const all=[...$('bList').querySelectorAll('[data-pay]')];const n=all[all.indexOf(e.target)+1];e.target.blur();if(n)n.focus()}});
-$('bList').addEventListener('focusout',e=>{if(e.target.matches('[data-pay]'))setTimeout(renderCtl,0)});
-$('bList').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(!r)return;S.bonuses=S.bonuses.filter(b=>b.id!==r.dataset.rm);r.blur();commit()});
+$('bList').addEventListener('focusout',e=>{if(e.target.matches('[data-pay]'))setTimeout(renderList,0)});
+
+// delete with undo
+let undoT,removed=null;
+$('bList').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(!r)return;
+  const i=S.bonuses.findIndex(b=>b.id===r.dataset.rm);if(i<0)return;
+  removed={b:S.bonuses[i],i};S.bonuses.splice(i,1);r.blur();commit();
+  $('undoTxt').textContent='Removed '+removed.b.slot+'.';$('undo').classList.remove('hide');
+  clearTimeout(undoT);undoT=setTimeout(()=>{$('undo').classList.add('hide');removed=null},8000)});
+$('undoBtn').onclick=()=>{if(!removed)return;S.bonuses.splice(Math.min(removed.i,S.bonuses.length),0,removed.b);removed=null;$('undo').classList.add('hide');commit()};
+
+// suggestions
 $('sList').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]');
-  if(a){const s=sugg.find(x=>x.id===a.dataset.add);if(s){$('bSlot').value=s.slot;pending={slot:s.slot,slug:okSlug(s.slug)?s.slug:''};S.handled[s.id]='d';commit();$('bBet').focus()}}
+  if(a){const s=sugg.find(x=>x.id===a.dataset.add);if(s){$('bSlot').value=s.slot;pending={slot:s.slot,slug:okSlug(s.slug)?s.slug:''};S.handled[s.id]='d';commit();checkForm();$('bBal').focus()}}
   if(d){S.handled[d.dataset.del]='h';d.blur();commit()}});
 $('clrSugg').onclick=()=>{S.cleared=Math.floor(Date.now()/1000);S.handled={};commit()};
-let pendingClear=null;
-function ask(kind,text){pendingClear=kind;$('confirmTxt').textContent=text;$('confirm').classList.remove('hide')}
-$('newHunt').onclick=()=>ask('hunt','Clear all bonuses and balances?');
-$('clrAll').onclick=()=>ask('all','Clear bonuses, balances, title and all suggestions?');
-$('no').onclick=()=>{$('confirm').classList.add('hide');pendingClear=null};
-$('yes').onclick=()=>{
-  if(pendingClear==='hunt')Object.assign(S,{start:null,stop:null,bonuses:[]});
-  if(pendingClear==='all'){const c=Math.floor(Date.now()/1000);S=EMPTY();S.cleared=c;sugg=[]}
-  $('confirm').classList.add('hide');pendingClear=null;commit()};
+
+// clear everything (with confirm)
+const conf=on=>{for(const id of ['confirmTxt','yes','no'])$(id).classList.toggle('hide',!on);$('clrAll').classList.toggle('hide',on)};
+$('clrAll').onclick=()=>{conf(true);$('no').focus()};
+$('no').onclick=()=>conf(false);
+$('yes').onclick=()=>{const c=Math.floor(Date.now()/1000);S=EMPTY();S.cleared=c;sugg=[];removed=null;$('undo').classList.add('hide');conf(false);commit()};
 
 // suggestions from the friends' site
 function listen(){
@@ -217,25 +258,23 @@ function listen(){
     let d;try{d=JSON.parse(m.message)}catch(x){return}
     if(!d||d.t!=='s'||!d.slot)return;
     sugg.push({id:String(m.id),time:+m.time||0,slot:String(d.slot).slice(0,60),name:String(d.name||'friend').slice(0,30),provider:String(d.provider||'').slice(0,40),slug:okSlug(d.slug)?String(d.slug):''});
-    sugg.sort((a,b)=>b.time-a.time);if(sugg.length>150)sugg.length=150;render()};
+    sugg.sort((a,b)=>b.time-a.time);if(sugg.length>150)sugg.length=150;renderBoard();renderSugg()};
 }
 fetch('slots.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
   const names=[];for(const x of d){if(!x||!x.name)continue;const n=String(x.name);names.push(n);if(okSlug(x.slug))slugBy.set(n.toLowerCase(),String(x.slug))}
-  $('slotNames').innerHTML=names.slice(0,5000).map(n=>`<option value="${esc(n)}">`).join('');render();
+  $('slotNames').innerHTML=names.slice(0,6000).map(n=>`<option value="${esc(n)}">`).join('');render();
 }).catch(()=>{});
 
-// start: take the newest saved hunt (this browser or the overlay copy), then listen
+// start: use whichever hunt is newer (this browser, or the copy the overlay has), then listen
 render();
 (async()=>{
   if(C.topic){try{
     const t=await (await fetch(NTFY+'-hunt/json?poll=1&since=latest')).text();
     const m=JSON.parse(t.trim().split('\n').pop()||'{}'),d=JSON.parse(m.message||'{}');
-    const remoteU=+d.u||(+m.time||0)*1000;
-    if(d.t==='h'&&Array.isArray(d.b)&&remoteU>(S.updated||0)){
+    const h=Board.parse(d),remoteU=+d.u||(+m.time||0)*1000;
+    if(h&&remoteU>(S.updated||0)){
       const handled={};for(const i of d.x||[])handled[String(i)]='h';for(const i of d.a||[])handled[String(i)]='d';
-      S={title:String(d.title||''),start:typeof d.start==='number'?d.start:null,stop:typeof d.stop==='number'?d.stop:null,
-         bonuses:d.b.map(a=>({id:rid(),slot:String(a[0]),bet:+a[1]||0,payout:typeof a[2]==='number'?a[2]:null,slug:okSlug(a[3])?String(a[3]):''})),
-         handled,cleared:+d.c||0,updated:remoteU};
+      S={...h,bonuses:h.bonuses.map(b=>({...b,id:rid()})),handled,cleared:+d.c||0,updated:remoteU};
       ls.set('bh_state',S);render();
     }
   }catch(e){}}
