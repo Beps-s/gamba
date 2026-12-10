@@ -2,38 +2,41 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Suggest a slot</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1a070c;--panel:#2a0d14;--ruby:#7a1028;--gold:#e9b949;--ink:#f6e9da;--mute:#c7a7a5;--line:#4a1d27}
+:root{color-scheme:dark;--bg:#05070d;--panel:#0d1220;--ruby:#0b1020;--gold:#2ee6ff;--acc2:#8b7bff;--ink:#e6edf7;--mute:#8b98b0;--line:#1c2540;--good:#34f5a4;--bad:#ff6b81}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;font-size:clamp(30px,6vw,48px)}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0;font-size:clamp(30px,6vw,48px)}
 input,button{font:inherit;font-size:16px}
 input{min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);width:100%}
-button{min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--gold);color:#2a0d14;font-weight:700;cursor:pointer}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--gold);color:#021018;font-weight:700;cursor:pointer;box-shadow:0 0 20px -6px #2ee6ffaa}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
-header{background:var(--ruby);padding:22px 0 18px;position:sticky;top:0;z-index:5;box-shadow:0 10px 30px -18px #000}
+header{background:#05070dcc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:22px 0 18px;position:sticky;top:0;z-index:5;box-shadow:0 10px 30px -18px #000}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.who{display:flex;align-items:center;gap:8px;font-size:14px;color:#f1d6d1}
-.who button{background:#0003;color:var(--ink);min-height:36px;padding:4px 12px;font-weight:600}
+.who{display:flex;align-items:center;gap:8px;font-size:14px;color:#9fb0cc}
+.who button{background:#ffffff08;color:var(--ink);min-height:36px;padding:4px 12px;font-weight:600}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
-.chip{flex:none;min-height:36px;padding:4px 14px;border-radius:999px;background:#0003;color:var(--ink);font-weight:600;font-size:14px}
-.chip[aria-pressed=true]{background:var(--gold);color:#2a0d14}
+.chip{flex:none;min-height:36px;padding:4px 14px;border-radius:999px;background:#ffffff08;color:var(--ink);font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--gold);color:#021018;box-shadow:0 0 16px -2px #2ee6ff99}
 .count{color:var(--mute);font-size:14px;margin:18px 0 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding-bottom:110px}
-.tile{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:grid;grid-template-rows:96px auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.more{display:flex;justify-content:center;padding:18px 0 120px}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;border-radius:14px;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:grid;grid-template-rows:auto 1fr}
+.art{aspect-ratio:3/4}.art.noimg{aspect-ratio:auto;height:96px}
 .tile:focus-visible{outline:3px solid var(--gold)}
-.tile:hover .art{filter:brightness(1.15)}
-.art{display:grid;place-items:center;font-family:"Archivo Black",Impact,sans-serif;font-size:34px;color:#fff;text-shadow:0 2px 0 #0005;transition:filter .15s}
+.tile:hover{border-color:#2ee6ff66}.tile:hover .art{filter:brightness(1.15)}
+.art{display:grid;place-items:center;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:34px;color:#fff;text-shadow:0 2px 0 #0005;transition:filter .15s}
+.art img{width:100%;height:100%;object-fit:cover;display:block}
 .tile .t{padding:10px 12px}.tile b{display:block;font-size:15px;line-height:1.25}.tile span{font-size:13px;color:var(--mute)}
-.tile.sent{border-color:var(--gold)}
+.tile.sent{border-color:var(--gold);box-shadow:0 0 18px -6px #2ee6ff}
 .none{padding:24px;border:1px dashed var(--line);border-radius:14px;display:grid;gap:12px;justify-items:start}
 .sheet{position:fixed;inset:auto 0 0 0;background:var(--panel);border-top:2px solid var(--gold);padding:18px max(4vw,14px) max(18px,env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .2s;z-index:10;box-shadow:0 -20px 40px -20px #000}
 .sheet.on{transform:none}
 .sheet .in{max-width:640px;margin:0 auto;display:grid;gap:12px}
 .sheet h2{margin:0;font-size:22px}.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 140px}
-.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .msg{font-size:14px;color:var(--mute);min-height:1.2em}.msg.err{color:#ff8a80}.msg.ok{color:#5fd39a}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -45,6 +48,7 @@ header{background:var(--ruby);padding:22px 0 18px;position:sticky;top:0;z-index:
 <main class="wrap">
   <div class="count" id="count">Loading slots…</div>
   <div class="grid" id="grid"></div>
+  <div class="more"><button class="ghost" id="more" hidden>Show more</button></div>
 </main>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="false" aria-labelledby="shTitle"><div class="in">
@@ -62,29 +66,34 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-let slots=[],prov='All',pick=null,lastSent=0;const sent=new Set(JSON.parse(store.get('sent')||'[]'));
+let slots=[],prov='All',pick=null,lastSent=0,limit=120;
+const PROV=[['pragmatic-play','Pragmatic Play'],['pragmatic','Pragmatic Play'],['hacksaw','Hacksaw Gaming'],['nolimit-city','Nolimit City'],['nolimit','Nolimit City'],['push-gaming','Push Gaming'],['relax-gaming','Relax Gaming'],['relax','Relax Gaming'],['playn-go','Play\'n GO'],['play-n-go','Play\'n GO'],['elk-studios','ELK Studios'],['elk','ELK Studios'],['big-time-gaming','Big Time Gaming'],['btg','Big Time Gaming'],['netent','NetEnt'],['red-tiger','Red Tiger'],['thunderkick','Thunderkick'],['avatarux','Avatar UX'],['avatar-ux','Avatar UX'],['bgaming','BGaming'],['quickspin','Quickspin'],['massive-studios','Massive Studios'],['titan-gaming','Titan Gaming'],['backseat-gaming','Backseat Gaming'],['print-studios','Print Studios'],['twist-gaming','Twist Gaming'],['stake-originals','Stake Originals'],['popiplay','Popiplay'],['fat-panda','Fat Panda'],['bullshark','Bullshark Games'],['peter-and-sons','Peter & Sons'],['blueprint','Blueprint Gaming'],['yggdrasil','Yggdrasil'],['evoplay','Evoplay'],['3-oaks','3 Oaks'],['booongo','Booongo'],['endorphina','Endorphina'],['wazdan','Wazdan'],['spinomenal','Spinomenal'],['kalamba','Kalamba'],['playtech','Playtech'],['gamomat','Gamomat'],['pocket-play','Pocket Play'],['terminal-games','Terminal Games']];
+const provOf=s=>{if(s.provider)return String(s.provider);const sl=String(s.slug||'');const m=PROV.find(([k])=>sl===k||sl.startsWith(k+'-'));return m?m[1]:'Other'};const sent=new Set(JSON.parse(store.get('sent')||'[]'));
 document.title=C.siteTitle;$('title').textContent=C.siteTitle;
 
-function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h%360}
+function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return 180+h%120}
 function initials(n){return n.replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
 function renderWho(){const n=store.get('nick');$('who').innerHTML=n?`Suggesting as <strong>${esc(n)}</strong> <button id="chg">Change</button>`:'';const b=$('chg');if(b)b.onclick=()=>{store.set('nick','');renderWho()}}
-function renderChips(){const ps=['All',...new Set(slots.map(s=>s.provider))];
+function renderChips(){const ps=['All',...new Set(slots.map(s=>s.provider))].sort((a,b)=>a==='All'?-1:b==='All'?1:a==='Other'?1:b==='Other'?-1:a.localeCompare(b));$('chips').hidden=ps.length<3;
   $('chips').innerHTML=ps.map(p=>`<button class="chip" aria-pressed="${p===prov}" data-p="${esc(p)}">${esc(p)}</button>`).join('')}
 function render(){
   const q=norm($('q').value);
   const list=slots.filter(s=>(prov==='All'||s.provider===prov)&&(!q||s.key.includes(q)));
   $('count').textContent=list.length+(list.length===1?' slot':' slots');
-  $('grid').innerHTML=list.map((s,i)=>{const h=hue(s.name);
-    return `<button class="tile ${sent.has(s.name)?'sent':''}" data-i="${slots.indexOf(s)}"><div class="art" style="background:linear-gradient(135deg,hsl(${h} 60% 38%),hsl(${(h+40)%360} 70% 22%))">${esc(initials(s.name))}</div><div class="t"><b>${esc(s.name)}</b><span>${esc(s.provider)}${sent.has(s.name)?' · suggested':''}</span></div></button>`}).join('')
+  const shown=list.slice(0,limit);$('more').hidden=list.length<=limit;
+  $('grid').innerHTML=shown.map(s=>{const h=hue(s.name);const art=s.img?`<div class="art" style="background:hsl(${h} 40% 20%)"><img src="${esc(s.img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>`:`<div class="art noimg" style="background:linear-gradient(135deg,hsl(${h} 60% 38%),hsl(${(h+40)%360} 70% 22%))">${esc(initials(s.name))}</div>`;
+    return `<button class="tile ${sent.has(s.name)?'sent':''}" data-i="${s.i}">${art}<div class="t"><b>${esc(s.name)}</b><span>${esc(s.provider==='Other'?'':s.provider)}${sent.has(s.name)?' · suggested':''}</span></div></button>`}).join('')
   + (q?`<div class="none" style="grid-column:1/-1"><span>Not in the list?</span><button id="custom">Suggest “${esc($('q').value.trim())}”</button></div>`:'');
+  for(const im of $('grid').querySelectorAll('.art img'))im.addEventListener('error',()=>{const a=im.parentElement;const h=hue(a.closest('.tile').querySelector('b').textContent);a.style.background=`linear-gradient(135deg,hsl(${h} 60% 38%),hsl(${(h+40)%360} 70% 22%))`;a.textContent=initials(a.closest('.tile').querySelector('b').textContent)},{once:true});
   const cu=$('custom');if(cu)cu.onclick=()=>open({name:$('q').value.trim().slice(0,60),provider:''});
 }
 function open(s){pick=s;$('shTitle').textContent='Suggest '+s.name+'?';$('nameRow').style.display=store.get('nick')?'none':'';$('nick').value=store.get('nick')||'';$('msg').textContent='';$('msg').className='msg';$('sheet').classList.add('on');(store.get('nick')?$('send'):$('nick')).focus()}
 function close(){$('sheet').classList.remove('on');pick=null}
 
 $('grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t)open(slots[+t.dataset.i])});
-$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;prov=b.dataset.p;renderChips();render()});
-$('q').addEventListener('input',render);
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;prov=b.dataset.p;limit=120;renderChips();render()});
+$('q').addEventListener('input',()=>{limit=120;render()});
+$('more').onclick=()=>{limit+=120;render()};
 $('cancel').onclick=close;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 $('send').onclick=async()=>{
@@ -96,7 +105,7 @@ $('send').onclick=async()=>{
   const wait=Math.ceil((lastSent+C.cooldownSeconds*1000-Date.now())/1000);
   if(wait>0){m.textContent=`Wait ${wait}s before the next suggestion.`;return}
   store.set('nick',nick);renderWho();
-  const body=JSON.stringify({t:'s',slot:pick.name,provider:pick.provider,name:nick});
+  const body=JSON.stringify({t:'s',slot:pick.name,provider:pick.provider,slug:pick.slug||'',name:nick});
   $('send').disabled=true;m.className='msg';m.textContent='Sending…';
   try{const r=await fetch('https://ntfy.sh/'+encodeURIComponent(C.topic),{method:'POST',body});
     if(!r.ok)throw new Error(r.status===429?'Too many suggestions right now, try again in a minute.':'Couldn’t send ('+r.status+').');
@@ -108,7 +117,7 @@ $('send').onclick=async()=>{
 
 renderWho();
 fetch('slots.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{
-  slots=d.filter(s=>s&&s.name).map(s=>({name:String(s.name),provider:String(s.provider||'Other'),key:norm(s.name+' '+(s.provider||''))})).sort((a,b)=>a.name.localeCompare(b.name));
+  slots=d.filter(s=>s&&s.name).map(s=>{const provider=provOf(s);return {name:String(s.name).slice(0,80),provider,slug:/^[a-z0-9-]{1,120}$/i.test(s.slug||'')?String(s.slug):'',img:/^https:\/\//.test(s.img||'')?String(s.img):'',key:norm(s.name+' '+provider)}}).sort((a,b)=>a.name.localeCompare(b.name));slots.forEach((s,i)=>s.i=i);
   renderChips();render()}).catch(()=>{$('count').textContent='Couldn’t load the slot list.'});
 }
 </script>

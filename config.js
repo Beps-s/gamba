@@ -3,5 +3,7 @@
 window.HUNT_CONFIG = {
   topic: "bonushunt-1b0c50b7c7db126a",
   siteTitle: "Suggest a slot",
-  cooldownSeconds: 15
+  cooldownSeconds: 15,
+  // Where slot links open (change if you use a Stake mirror address)
+  stakeUrl: "https://stake.com"
 };

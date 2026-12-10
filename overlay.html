@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonus hunt – overlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively but clear, a scoreboard you read at a glance
+   IDEA: a cockpit HUD readout
+   PICTURE: the live hunt board itself with one big break-even figure
+   COLOUR and TYPE: near-black space, glass panels, electric cyan + violet; Space Grotesk + Inter
+   LAYOUT: board first; host controls and suggestion inbox below; #overlay = board only */
+:root{color-scheme:dark;--bg:#05070d;--panel:#0d1220;--ruby:#0b1020;--gold:#2ee6ff;--acc2:#8b7bff;--ink:#e6edf7;--mute:#8b98b0;--line:#1c2540;--good:#34f5a4;--bad:#ff6b81}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+.band{padding:clamp(20px,4vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+input,button{font:inherit;font-size:16px}
+input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:100%}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:var(--gold);color:#021018;font-weight:700;cursor:pointer;box-shadow:0 0 20px -6px #2ee6ffaa}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mute{color:var(--mute);font-size:14px}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body class="ov">
+
+<style>
+.board{background:radial-gradient(120% 80% at 100% 0%,#8b7bff1f,transparent 60%),radial-gradient(100% 70% at 0% 100%,#2ee6ff14,transparent 60%),#0a0f1d;border:1px solid #1f2b47;color:#e6edf7;border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:inset 0 1px 0 #ffffff12,0 30px 60px -30px #2ee6ff40;display:grid;gap:18px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.bhead h1{font-size:clamp(28px,4vw,44px);color:#fff}
+.be{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:end}
+.be .big{font-size:clamp(48px,9vw,96px);white-space:nowrap;background:linear-gradient(90deg,#2ee6ff,#8b7bff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 22px #2ee6ff55);font-variant-numeric:tabular-nums}
+.be small{display:block;font-size:14px;color:#9fb0cc}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.stat{background:#ffffff08;border:1px solid #ffffff0d;border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:#9fb0cc}
+.slip{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:420px;overflow:auto}
+.slip li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#ffffff06;font-variant-numeric:tabular-nums}
+.slip li.open{background:#ffffff03;color:#9fb0cc}
+.slip li.next{outline:1px solid var(--gold);box-shadow:0 0 18px -4px #2ee6ff88;background:#2ee6ff12}
+.slip .n{color:var(--gold);font-weight:700}.slip .s{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slip a.s,.picks a.chip{color:inherit;text-decoration:none}.slip a.s{border-bottom:1px dashed #2ee6ff66}.slip a.s:hover{color:var(--gold);border-bottom-color:var(--gold)}a.chip:hover{border-color:var(--gold);box-shadow:0 0 14px -4px #2ee6ff}
+.slip .x{font-weight:700;white-space:nowrap}.slip .x.hit{color:#c6ff4a;text-shadow:0 0 12px #c6ff4a88}
+.picks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+.chip{background:#2ee6ff0f;border:1px solid #2ee6ff40;border-radius:999px;padding:4px 12px}
+.chip em{font-style:normal;color:var(--acc2)}
+.empty{padding:14px;border:1px dashed #ffffff22;border-radius:10px;color:#9fb0cc;font-size:14px}
+body.ov{background:#05070d}body.ov .band{padding:8px;max-width:520px;margin:0}body.ov #ctl{display:none}body.ov #tg{color:#8b98b0;border-color:#1c2540;min-height:36px;font-size:14px}
+</style>
+<main class="page">
+<div class="band" id="boardWrap">
+  <section class="board" aria-live="polite">
+    <div class="bhead"><h1 id="bTitle">Bonus hunt</h1><span class="mute" style="color:#9fb0cc" id="bStatus">Connecting…</span></div>
+    <div class="be"><div class="big" id="beX">–</div><div><strong id="beLbl">Break-even</strong><small id="beSub">Add bonuses to start</small></div></div>
+    <div class="stats" id="stats"></div>
+    <ol class="slip" id="slip"></ol>
+    <div class="picks" id="picks"></div>
+  </section>
+</div>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px}
+.card h2{font-size:24px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}.row>button{flex:0 0 auto}
+label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.list .meta{font-size:13px;color:var(--mute)}
+.ctl li{grid-template-columns:24px minmax(0,1fr) 104px auto}
+.ctl input{min-height:40px}
+.btns{display:flex;gap:6px}.btns button{padding:6px 12px;min-width:44px}
+.msg{font-size:14px;color:var(--bad)}
+</style>
+</main>
+<script src="config.js"></script>
+<script>
+{
+const C=Object.assign({topic:''},window.HUNT_CONFIG||{});
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>'€'+(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const isOpen=b=>b.payout!=null;
+const BASE=String(C.stakeUrl||'https://stake.com').replace(/\/+$/,'');
+const okSlug=v=>/^[a-z0-9-]{1,120}$/i.test(v||'');
+let slugBy=new Map();
+const gameUrl=o=>{const g=okSlug(o.slug)?o.slug:(slugBy.get(String(o.slot||'').toLowerCase())||'');return g?BASE+'/casino/games/'+encodeURIComponent(g):''};
+let S={title:'',start:null,stop:null,bonuses:[]},done=new Set(),sugg=[];
+function calc(){
+  const B=S.bonuses,op=B.filter(isOpen);
+  const bets=B.reduce((a,b)=>a+b.bet,0),won=op.reduce((a,b)=>a+b.payout,0);
+  const left=B.filter(b=>!isOpen(b)).reduce((a,b)=>a+b.bet,0),opBets=op.reduce((a,b)=>a+b.bet,0);
+  const spent=S.start!=null&&S.stop!=null?S.start-S.stop:null;
+  return {won,spent,opened:op.length,startBE:spent!=null&&bets>0?spent/bets:null,curBE:spent!=null&&left>0?(spent-won)/left:null,avg:opBets>0?won/opBets:null};
+}
+function render(){
+  const c=calc(),B=S.bonuses;
+  $('bTitle').textContent=S.title||'Bonus hunt';
+  const fin=B.length&&c.opened===B.length;
+  $('beLbl').textContent='Break-even';
+  if(c.spent==null){$('beX').textContent='–';$('beSub').textContent=B.length?'Waiting for balances':'Waiting for bonuses'}
+  else if(fin){const p=c.won-c.spent;$('beLbl').textContent='Result';$('beX').textContent=(p>=0?'+':'−')+eur(Math.abs(p));$('beSub').textContent='All bonuses opened'}
+  else{if(c.opened)$('beLbl').textContent='Needed average now';$('beX').textContent=(c.curBE!=null?c.curBE.toFixed(1):'–')+'x';$('beSub').textContent=c.startBE!=null&&c.opened?'Started at '+c.startBE.toFixed(1)+'x':''}
+  const st=[['Bonuses',B.length],['Opened',c.opened+' / '+B.length],['Cost',c.spent!=null?eur(c.spent):'–'],['Won',eur(c.won)],['Avg x',c.avg!=null?c.avg.toFixed(1)+'x':'–']];
+  $('stats').innerHTML=st.map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  const nx=B.findIndex(b=>!isOpen(b));
+  $('slip').innerHTML=B.length?B.map((b,i)=>{const o=isOpen(b),x=o&&b.bet?b.payout/b.bet:null;
+    return `<li class="${o?'open':''} ${i===nx?'next':''}"><span class="n">${i+1}</span>${gameUrl(b)?`<a class="s" href="${esc(gameUrl(b))}" target="_blank" rel="noopener">${esc(b.slot)} ↗</a>`:`<span class="s">${esc(b.slot)}</span>`}<span>${esc(eur(b.bet))}</span><span class="x ${x>=100?'hit':''}">${o?esc(x!=null?x.toFixed(1)+'x':eur(b.payout)):'·'}</span></li>`}).join(''):'<li class="empty" style="display:block">No bonuses yet</li>';
+  const fresh=sugg.filter(s=>!done.has(s.id)).slice(0,4);
+  $('picks').innerHTML=fresh.length?'<strong>Friends suggest:</strong> '+fresh.map(s=>{const u=gameUrl(s);return u?`<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${esc(s.slot)} ↗ <em>· ${esc(s.name)}</em></a>`:`<span class="chip">${esc(s.slot)} <em>· ${esc(s.name)}</em></span>`}).join(''):'<span style="color:#9fb0cc">No suggestions waiting</span>';
+}
+function applyHunt(d){
+  if(!d||d.t!=='h'||!Array.isArray(d.b))return;
+  S={title:String(d.title||''),start:typeof d.start==='number'?d.start:null,stop:typeof d.stop==='number'?d.stop:null,
+     bonuses:d.b.slice(0,200).map(a=>({slot:String(a[0]||''),bet:+a[1]||0,payout:typeof a[2]==='number'?a[2]:null,slug:okSlug(a[3])?String(a[3]):''}))};
+  done=new Set((d.x||[]).map(String));render();
+}
+function sub(topic,since,onMsg){
+  const es=new EventSource('https://ntfy.sh/'+encodeURIComponent(topic)+'/sse?since='+since);
+  es.onopen=()=>$('bStatus').textContent='Live';
+  es.onerror=()=>$('bStatus').textContent='Reconnecting…';
+  es.onmessage=async e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.event!=='message')return;
+    let txt=m.message;
+    if(m.attachment&&m.attachment.url&&/^https:\/\//.test(m.attachment.url)){try{txt=await (await fetch(m.attachment.url)).text()}catch(x){return}}
+    let d;try{d=JSON.parse(txt)}catch(x){return}
+    onMsg(m,d)};
+}
+render();
+fetch('slots.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{for(const x of d)if(x&&x.name&&okSlug(x.slug))slugBy.set(String(x.name).toLowerCase(),String(x.slug));render()}).catch(()=>{});
+if(!C.topic){$('bStatus').textContent='Set the topic in config.js'}
+else{
+  sub(C.topic+'-hunt','latest',(m,d)=>applyHunt(d));
+  sub(C.topic,'12h',(m,d)=>{if(d.t!=='s'||!d.slot||sugg.some(s=>s.id===m.id))return;
+    sugg.unshift({id:String(m.id),time:+m.time||0,slot:String(d.slot).slice(0,60),name:String(d.name||'friend').slice(0,30),slug:okSlug(d.slug)?String(d.slug):''});
+    sugg.sort((a,b)=>b.time-a.time);sugg=sugg.slice(0,40);render()});
+}
+}
+</script>
+</body></html>
