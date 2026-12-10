@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonus hunt – host</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively but clear, a scoreboard you read at a glance
+   IDEA: the casino-floor scoreboard / betting slip
+   PICTURE: the live hunt board itself with one big break-even figure
+   COLOUR and TYPE: deep ruby ground, gold accent, cream ink; Archivo Black + Inter
+   LAYOUT: board first; host controls and suggestion inbox below; #overlay = board only */
+:root{color-scheme:light dark;--bg:light-dark(#f7efe6,#1a070c);--panel:light-dark(#fffaf3,#2a0d14);--ruby:#7a1028;--gold:#e9b949;--ink:light-dark(#2a0d14,#f6e9da);--mute:light-dark(#7d5a60,#c7a7a5);--line:light-dark(#e6d3c4,#4a1d27);--good:light-dark(#1f7a4a,#5fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.band{padding:clamp(20px,4vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+input,button{font:inherit;font-size:16px}
+input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:100%}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:var(--gold);color:#2a0d14;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.mute{color:var(--mute);font-size:14px}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.board{background:var(--ruby);color:#f6e9da;border-radius:18px;padding:clamp(16px,3vw,28px);box-shadow:0 18px 40px -20px #000a;display:grid;gap:18px}
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.bhead h1{font-size:clamp(28px,4vw,44px);color:#fff}
+.be{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:end}
+.be .big{font-size:clamp(48px,9vw,96px);color:var(--gold);white-space:nowrap}
+.be small{display:block;font-size:14px;color:#e8c9c4}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.stat{background:#0003;border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:#e8c9c4}
+.slip{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:420px;overflow:auto}
+.slip li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:#0002;font-variant-numeric:tabular-nums}
+.slip li.open{background:#0004;color:#e8c9c4}
+.slip li.next{outline:2px solid var(--gold)}
+.slip .n{color:var(--gold);font-weight:700}.slip .s{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slip .x{font-weight:700;white-space:nowrap}.slip .x.hit{color:var(--gold)}
+.picks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px}
+.chip{background:#fff1;border:1px solid #fff3;border-radius:999px;padding:4px 12px}
+.chip em{font-style:normal;color:var(--gold)}
+.empty{padding:14px;border:1px dashed #fff4;border-radius:10px;color:#e8c9c4;font-size:14px}
+body.ov{background:#1a070c}body.ov .band{padding:8px;max-width:520px;margin:0}body.ov #ctl{display:none}body.ov #tg{color:#c7a7a5;border-color:#4a1d27;min-height:36px;font-size:14px}
+</style>
+<main class="page">
+<div class="band" id="boardWrap">
+  <section class="board" aria-live="polite">
+    <div class="bhead"><h1 id="bTitle">Bonus hunt</h1><span class="mute" style="color:#e8c9c4" id="bStatus">Connecting…</span></div>
+    <div class="be"><div class="big" id="beX">–</div><div><strong id="beLbl">Break-even</strong><small id="beSub">Add bonuses to start</small></div></div>
+    <div class="stats" id="stats"></div>
+    <ol class="slip" id="slip"></ol>
+    <div class="picks" id="picks"></div>
+  </section>
+</div>
+
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:14px}
+.card h2{font-size:24px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 120px}.row>button{flex:0 0 auto}
+label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.list .meta{font-size:13px;color:var(--mute)}
+.ctl li{grid-template-columns:24px minmax(0,1fr) 104px auto}
+.ctl input{min-height:40px}
+.btns{display:flex;gap:6px}.btns button{padding:6px 12px;min-width:44px}
+.msg{font-size:14px;color:var(--bad)}
+</style>
+<div class="band" id="tgWrap" style="padding-top:0"><button class="ghost" id="tg" type="button">Hide controls</button></div>
+<div class="band cols" id="ctl">
+  <section class="card">
+    <h2>Hunt</h2>
+    <div class="row">
+      <label>Title<input id="hTitle" maxlength="40" placeholder="Bonus hunt"></label>
+      <label>Start balance €<input id="hStart" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label>Balance after buying €<input id="hStop" type="number" inputmode="decimal" step="0.01" min="0"></label>
+    </div>
+    <form id="bForm" class="row">
+      <label style="flex:2 1 160px">Slot<input id="bSlot" maxlength="60" required></label>
+      <label>Bet €<input id="bBet" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+      <button type="submit" style="align-self:end">Add bonus</button>
+    </form>
+    <div id="msg" class="msg" role="status"></div>
+    <ul class="list ctl" id="bList"></ul>
+    <div class="row"><button class="ghost" id="clearHunt" type="button">New hunt…</button><button class="hide" id="clearYes" type="button" style="background:var(--bad);color:#fff">Yes, clear all bonuses</button></div>
+  </section>
+  <section class="card">
+    <h2>Suggestions</h2>
+    <p class="mute" style="margin:0">Picks from your friends’ site arrive here live. Tap Add to put a slot in the form.</p>
+    <ul class="list" id="sList"></ul>
+    
+  </section>
+</div>
+</main>
+<script src="config.js"></script>
+<script>
+{
+const C=Object.assign({topic:''},window.HUNT_CONFIG||{});
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>'€'+(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null};
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const isOpen=b=>b.payout!=null;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S=Object.assign({title:'',start:null,stop:null,bonuses:[]},ls.get('bh_hunt',{}));
+let sugg=ls.get('bh_sugg',[]);           // [{id,slot,name,provider,time,status}]
+const save=()=>{ls.set('bh_hunt',S);render()};
+const saveSugg=()=>{sugg=sugg.slice(0,80);ls.set('bh_sugg',sugg);render()};
+
+// controls toggle (remembered); #overlay in the address always hides them
+let hideCtl=ls.get('bh_hide',false);
+function route(){const h=hideCtl||location.hash==='#overlay';document.body.classList.toggle('ov',h);$('tg').textContent=h?'Show controls':'Hide controls'}
+$('tg').onclick=()=>{if(location.hash==='#overlay'){history.replaceState(null,'',location.pathname);hideCtl=false}else hideCtl=!hideCtl;ls.set('bh_hide',hideCtl);route()};
+addEventListener('hashchange',route);route();
+
+function calc(){
+  const B=S.bonuses,op=B.filter(isOpen);
+  const bets=B.reduce((a,b)=>a+b.bet,0),won=op.reduce((a,b)=>a+b.payout,0);
+  const left=B.filter(b=>!isOpen(b)).reduce((a,b)=>a+b.bet,0),opBets=op.reduce((a,b)=>a+b.bet,0);
+  const spent=S.start!=null&&S.stop!=null?S.start-S.stop:null;
+  return {won,spent,opened:op.length,startBE:spent!=null&&bets>0?spent/bets:null,curBE:spent!=null&&left>0?(spent-won)/left:null,avg:opBets>0?won/opBets:null};
+}
+function renderBoard(){
+  const c=calc(),B=S.bonuses;
+  $('bTitle').textContent=S.title||'Bonus hunt';
+  const done=B.length&&c.opened===B.length;
+  $('beLbl').textContent='Break-even';
+  if(c.spent==null){$('beX').textContent='–';$('beSub').textContent=B.length?'Enter start and end balance':'Add bonuses to start'}
+  else if(done){const p=c.won-c.spent;$('beLbl').textContent='Result';$('beX').textContent=(p>=0?'+':'−')+eur(Math.abs(p));$('beSub').textContent='All bonuses opened'}
+  else{if(c.opened)$('beLbl').textContent='Needed average now';$('beX').textContent=(c.curBE!=null?c.curBE.toFixed(1):'–')+'x';$('beSub').textContent=c.startBE!=null&&c.opened?'Started at '+c.startBE.toFixed(1)+'x':''}
+  const st=[['Bonuses',B.length],['Opened',c.opened+' / '+B.length],['Cost',c.spent!=null?eur(c.spent):'–'],['Won',eur(c.won)],['Avg x',c.avg!=null?c.avg.toFixed(1)+'x':'–']];
+  $('stats').innerHTML=st.map(([k,v])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');
+  const nx=B.findIndex(b=>!isOpen(b));
+  $('slip').innerHTML=B.length?B.map((b,i)=>{const o=isOpen(b),x=o&&b.bet?b.payout/b.bet:null;
+    return `<li class="${o?'open':''} ${i===nx?'next':''}"><span class="n">${i+1}</span><span class="s">${esc(b.slot)}</span><span>${esc(eur(b.bet))}</span><span class="x ${x>=100?'hit':''}">${o?esc(x!=null?x.toFixed(1)+'x':eur(b.payout)):'·'}</span></li>`}).join(''):'<li class="empty" style="display:block">No bonuses yet</li>';
+  const fresh=sugg.filter(s=>s.status==='new').slice(0,4);
+  $('picks').innerHTML=fresh.length?'<strong>Friends suggest:</strong> '+fresh.map(s=>`<span class="chip">${esc(s.slot)} <em>· ${esc(s.name)}</em></span>`).join(''):'<span style="color:#e8c9c4">No suggestions waiting</span>';
+}
+function renderCtl(){
+  for(const [id,k] of [['hTitle','title'],['hStart','start'],['hStop','stop']]){const el=$(id);if(document.activeElement!==el)el.value=S[k]??''}
+  if(!$('bList').contains(document.activeElement))
+    $('bList').innerHTML=S.bonuses.map((b,i)=>`<li><span class="meta">${i+1}</span><div><strong>${esc(b.slot)}</strong><div class="meta">${esc(eur(b.bet))} bet</div></div><input aria-label="Payout for ${esc(b.slot)}" placeholder="Payout €" type="number" inputmode="decimal" step="0.01" min="0" data-pay="${esc(b.id)}" value="${esc(b.payout??'')}"><button class="ghost" data-rm="${esc(b.id)}" aria-label="Delete ${esc(b.slot)}">✕</button></li>`).join('');
+  const vis=sugg.filter(s=>s.status!=='hidden');
+  $('sList').innerHTML=vis.length?vis.map(s=>`<li><div><strong>${esc(s.slot)}</strong><div class="meta">${esc(s.name)}${s.provider?' · '+esc(s.provider):''}${s.status==='done'?' · added':''}</div></div><div class="btns">${s.status==='done'?'':`<button data-add="${esc(s.id)}">Add</button>`}<button class="ghost" data-del="${esc(s.id)}" aria-label="Remove">✕</button></div></li>`).join(''):'<li class="meta" style="display:block">No suggestions yet. Send your friends the site link.</li>';
+}
+function render(){renderBoard();renderCtl()}
+render();
+
+// hunt edits (saved in this browser)
+for(const [id,k] of [['hTitle','title'],['hStart','start'],['hStop','stop']])
+  $(id).addEventListener('input',()=>{S[k]=k==='title'?$(id).value.trim():num($(id).value);ls.set('bh_hunt',S);renderBoard()});
+$('bForm').addEventListener('submit',e=>{e.preventDefault();const slot=$('bSlot').value.trim().slice(0,60),bet=num($('bBet').value);if(!slot||bet==null)return;
+  S.bonuses.push({id:rid(),slot,bet,payout:null});save();$('bSlot').value='';$('bSlot').focus()});
+$('bList').addEventListener('change',e=>{const p=e.target.closest('[data-pay]');if(!p)return;const b=S.bonuses.find(x=>x.id===p.dataset.pay);if(b){b.payout=num(p.value);ls.set('bh_hunt',S);renderBoard()}});
+$('bList').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-pay]'))e.target.blur()});
+$('bList').addEventListener('click',e=>{const r=e.target.closest('[data-rm]');if(r){S.bonuses=S.bonuses.filter(b=>b.id!==r.dataset.rm);save()}});
+$('sList').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]');
+  if(a){const s=sugg.find(x=>x.id===a.dataset.add);if(s){$('bSlot').value=s.slot;$('bBet').focus();s.status='done';saveSugg()}}
+  if(d){const s=sugg.find(x=>x.id===d.dataset.del);if(s){s.status='hidden';saveSugg()}}});
+$('clearHunt').addEventListener('click',()=>$('clearYes').classList.toggle('hide'));
+$('clearYes').addEventListener('click',()=>{$('clearYes').classList.add('hide');S={title:S.title,start:null,stop:null,bonuses:[]};save()});
+
+// live suggestions from ntfy.sh
+function listen(){
+  if(!C.topic){$('bStatus').textContent='Set the topic in config.js';return}
+  const since=sugg.length?Math.max(...sugg.map(s=>s.time||0)):'12h';
+  const es=new EventSource('https://ntfy.sh/'+encodeURIComponent(C.topic)+'/sse?since='+since);
+  es.onopen=()=>$('bStatus').textContent='Live';
+  es.onerror=()=>$('bStatus').textContent='Reconnecting…';
+  es.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.event!=='message'||sugg.some(s=>s.id===m.id))return;
+    let d;try{d=JSON.parse(m.message)}catch(x){return}
+    if(!d||d.t!=='s'||!d.slot)return;
+    sugg.unshift({id:String(m.id),time:+m.time||0,slot:String(d.slot).slice(0,60),name:String(d.name||'friend').slice(0,30),provider:String(d.provider||'').slice(0,40),status:'new'});
+    sugg.sort((a,b)=>b.time-a.time);saveSugg()};
+}
+listen();
+}
+</script>
+</body></html>
