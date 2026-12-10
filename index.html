@@ -69,17 +69,28 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let slots=[],prov='All',pick=null,limit=120;
-const PROV=[['pragmatic-play','Pragmatic Play'],['pragmatic','Pragmatic Play'],['hacksaw','Hacksaw Gaming'],['nolimit-city','Nolimit City'],['nolimit','Nolimit City'],['push-gaming','Push Gaming'],['relax-gaming','Relax Gaming'],['relax','Relax Gaming'],['playn-go','Play\'n GO'],['play-n-go','Play\'n GO'],['elk-studios','ELK Studios'],['elk','ELK Studios'],['big-time-gaming','Big Time Gaming'],['btg','Big Time Gaming'],['netent','NetEnt'],['red-tiger','Red Tiger'],['thunderkick','Thunderkick'],['avatarux','Avatar UX'],['avatar-ux','Avatar UX'],['bgaming','BGaming'],['quickspin','Quickspin'],['massive-studios','Massive Studios'],['titan-gaming','Titan Gaming'],['backseat-gaming','Backseat Gaming'],['print-studios','Print Studios'],['twist-gaming','Twist Gaming'],['stake-originals','Stake Originals'],['popiplay','Popiplay'],['fat-panda','Fat Panda'],['bullshark','Bullshark Games'],['peter-and-sons','Peter & Sons'],['blueprint','Blueprint Gaming'],['yggdrasil','Yggdrasil'],['evoplay','Evoplay'],['3-oaks','3 Oaks'],['booongo','Booongo'],['endorphina','Endorphina'],['wazdan','Wazdan'],['spinomenal','Spinomenal'],['kalamba','Kalamba'],['playtech','Playtech'],['gamomat','Gamomat'],['pocket-play','Pocket Play'],['terminal-games','Terminal Games']];
-const provOf=s=>{if(s.provider)return String(s.provider);const sl=String(s.slug||'');const m=PROV.find(([k])=>sl===k||sl.startsWith(k+'-'));return m?m[1]:'Other'};const sent=new Set(JSON.parse(store.get('sent')||'[]'));
+// Stake game addresses start with the provider: "pragmatic-play-gates-of-olympus", "hacksaw-le-bandit", "peterandsons-…"
+const MULTI=['pragmatic-play-pop','pragmatic-play','games-global','titan-gaming','twist-gaming','uppercut-gaming','pocketchange-studios','stake-slots'];
+const NAMES={'pragmatic-play':'Pragmatic Play','pragmatic-play-pop':'Pragmatic Play','hacksaw':'Hacksaw Gaming','nolimit':'Nolimit City','pgsoft':'PG Soft','bgaming':'BGaming','games-global':'Games Global','titan-gaming':'Titan Gaming','twist-gaming':'Twist Gaming','uppercut':'Uppercut Gaming','uppercut-gaming':'Uppercut Gaming','endorphina':'Endorphina','paperclip':'Paperclip Gaming','colorfulplay':'Colorful Play','tadagaming':'TaDa Gaming','amusnet':'Amusnet','massive':'Massive Studios','penguinking':'Penguin King','egt':'EGT','backseat':'Backseat Gaming','belatra':'Belatra','netent':'NetEnt','1spin4win':'1spin4win','bullshark':'Bullshark Games','shadylady':'Shady Lady','bigtimegaming':'Big Time Gaming','avatarux':'Avatar UX','peterandsons':'Peter & Sons','redtiger':'Red Tiger','spinomenal':'Spinomenal','slotmill':'Slotmill','popiplay':'Popiplay','platipus':'Platipus','gamzix':'Gamzix','evoslot':'Evoslot','gamingcorps':'Gaming Corps','skywind':'Skywind','donutgaming':'Donut Gaming','blackcoffeestudios':'Black Coffee Studios','metagaming':'Meta Gaming','degenlab':'Degen Lab','clawbuster':'Clawbuster','tp2studio':'TP2 Studio','knucklehead':'Knucklehead','catvillegames':'Catville Games','gggaming':'GG Gaming','knockoutlabs':'Knockout Labs','7elevenlabs':'7Eleven Labs','creativecity':'Creative City','voltent':'Volt Ent','glasscannon':'Glass Cannon','ovryxgaming':'Ovryx Gaming','pocketchange-studios':'Pocketchange Studios','stake-slots':'Stake'};
+const SUFFIX=/(studios|studio|gaming|games|game|labs|lab|play|interactive|entertainment|works|soft)$/;
+const pretty=k=>NAMES[k]||k.split('-').map(w=>{const m=w.length>6&&w.match(SUFFIX);const base=m?w.slice(0,-m[1].length):w;return (base[0]||'').toUpperCase()+base.slice(1)+(m?' '+m[1][0].toUpperCase()+m[1].slice(1):'')}).join(' ');
+const provKey=sl=>{sl=String(sl||'').toLowerCase();if(!sl)return '';const m=MULTI.find(k=>sl.startsWith(k+'-'));return m||(sl.includes('-')?sl.split('-')[0]:'')};
+const sent=new Set((()=>{try{return JSON.parse(store.get('sent')||'[]')}catch(e){return []}})());
+const provOf=s=>{if(s.provider)return String(s.provider);const k=provKey(s.slug);return k?pretty(k):'Other'};
 document.title=C.siteTitle;$('title').textContent=C.siteTitle;
 
 function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return 180+h%120}
 function initials(n){return n.replace(/[^A-Za-z0-9 ]/g,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
 function renderWho(){const n=store.get('nick');$('who').innerHTML=n?`Suggesting as <strong>${esc(n)}</strong> <button id="chg">Change</button>`:'';const b=$('chg');if(b)b.onclick=()=>{store.set('nick','');renderWho()}}
 function renderChips(){const cnt=new Map();for(const s of slots)cnt.set(s.provider,(cnt.get(s.provider)||0)+1);
-  const ps=[...cnt.keys()].sort((a,b)=>a==='Other'?1:b==='Other'?-1:a.localeCompare(b));
+  const ps=[...cnt.keys()].filter(p=>p!=='Other');
   $('prov').hidden=ps.length<2;
-  $('prov').innerHTML='<option value="All">All providers ('+slots.length+')</option>'+ps.map(p=>`<option value="${esc(p)}"${p===prov?' selected':''}>${esc(p)} (${cnt.get(p)})</option>`).join('')}
+  const opt=p=>`<option value="${esc(p)}"${p===prov?' selected':''}>${esc(p)} (${cnt.get(p)})</option>`;
+  const top=[...ps].sort((a,b)=>cnt.get(b)-cnt.get(a)).slice(0,20);
+  $('prov').innerHTML=`<option value="All">All providers (${slots.length})</option>`
+    +(ps.length>30?`<optgroup label="Biggest providers">${top.map(opt).join('')}</optgroup><optgroup label="All providers A–Z">`:'')
+    +ps.sort((a,b)=>a.localeCompare(b)).map(opt).join('')+(ps.length>30?'</optgroup>':'')
+    +(cnt.get('Other')?opt('Other'):'')}
 function render(){
   const q=norm($('q').value);
   const list=slots.filter(s=>(prov==='All'||s.provider===prov)&&(!q||s.key.includes(q)));
